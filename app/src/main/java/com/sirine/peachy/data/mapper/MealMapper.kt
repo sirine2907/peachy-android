@@ -1,6 +1,8 @@
 package com.sirine.peachy.data.mapper
 
+import com.sirine.peachy.data.local.dao.DailyTotalsRow
 import com.sirine.peachy.data.local.entity.MealEntity
+import com.sirine.peachy.domain.model.DaySummary
 import com.sirine.peachy.domain.model.Macros
 import com.sirine.peachy.domain.model.Meal
 import java.time.Instant
@@ -23,4 +25,10 @@ fun Meal.toEntity(createdAt: Instant) = MealEntity(
     date = date,
     time = time,
     createdAt = createdAt,
+)
+
+fun DailyTotalsRow.toDomain() = DaySummary(
+    date = date,
+    totals = Macros(kcal = kcal, proteinG = proteinG, carbsG = carbsG, fatG = fatG),
+    mealCount = mealCount,
 )

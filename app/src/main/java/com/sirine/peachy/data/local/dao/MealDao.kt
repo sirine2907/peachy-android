@@ -17,6 +17,21 @@ interface MealDao {
     @Query("SELECT * FROM meals WHERE date = :date ORDER BY time")
     fun observeByDate(date: LocalDate): Flow<List<MealEntity>>
 
+    @Query(
+        """
+        SELECT date,
+               COUNT(*) AS meal_count,
+               SUM(kcal) AS kcal,
+               SUM(protein_g) AS protein_g,
+               SUM(carbs_g) AS carbs_g,
+               SUM(fat_g) AS fat_g
+        FROM meals
+        GROUP BY date
+        ORDER BY date DESC
+        """,
+    )
+    fun observeDailyTotals(): Flow<List<DailyTotalsRow>>
+
     @Query("SELECT * FROM meals WHERE id = :id")
     suspend fun getById(id: Long): MealEntity?
 

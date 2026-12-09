@@ -6,8 +6,19 @@ import kotlinx.serialization.Serializable
 // Close to go_router's typed routes, but the compiler checks the arguments for you.
 // A ViewModel reads them back from SavedStateHandle under the property name ("epochDay", "mealId").
 
+// Tabs of the bottom bar.
+
 @Serializable
 data object TodayRoute
+
+@Serializable
+data object HistoryRoute
+
+// Screens opened on top of a tab.
+
+/** A past day, opened from History. */
+@Serializable
+data class DayRoute(val epochDay: Long)
 
 /** [mealId] 0 means "new meal"; [epochDay] is the day the meal is logged for. */
 @Serializable

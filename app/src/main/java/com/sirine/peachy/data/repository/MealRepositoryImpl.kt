@@ -3,6 +3,7 @@ package com.sirine.peachy.data.repository
 import com.sirine.peachy.data.local.dao.MealDao
 import com.sirine.peachy.data.mapper.toDomain
 import com.sirine.peachy.data.mapper.toEntity
+import com.sirine.peachy.domain.model.DaySummary
 import com.sirine.peachy.domain.model.Meal
 import com.sirine.peachy.domain.repository.MealRepository
 import kotlinx.coroutines.flow.Flow
@@ -20,6 +21,9 @@ class MealRepositoryImpl @Inject constructor(
 
     override fun observeMeals(date: LocalDate): Flow<List<Meal>> =
         mealDao.observeByDate(date).map { entities -> entities.map { it.toDomain() } }
+
+    override fun observeDaySummaries(): Flow<List<DaySummary>> =
+        mealDao.observeDailyTotals().map { rows -> rows.map { it.toDomain() } }
 
     override suspend fun getMeal(id: Long): Meal? = mealDao.getById(id)?.toDomain()
 
