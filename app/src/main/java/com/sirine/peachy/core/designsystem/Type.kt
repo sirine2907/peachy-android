@@ -1,26 +1,36 @@
 package com.sirine.peachy.core.designsystem
 
 import androidx.compose.material3.Typography
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.sirine.peachy.R
 
-// Both fonts are variable fonts: one file, and Compose picks the weight through the "wght" axis.
+// Both fonts are variable fonts: one file per family. The weight is picked through the font's
+// "wght" axis, which has to be passed explicitly or Android draws everything at the default 400.
+@OptIn(ExperimentalTextApi::class)
+private fun variableFont(resId: Int, weight: FontWeight) = Font(
+    resId = resId,
+    weight = weight,
+    variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)),
+)
+
 val Fredoka = FontFamily(
-    Font(R.font.fredoka, FontWeight.Normal),
-    Font(R.font.fredoka, FontWeight.Medium),
-    Font(R.font.fredoka, FontWeight.SemiBold),
-    Font(R.font.fredoka, FontWeight.Bold),
+    variableFont(R.font.fredoka, FontWeight.Normal),
+    variableFont(R.font.fredoka, FontWeight.Medium),
+    variableFont(R.font.fredoka, FontWeight.SemiBold),
+    variableFont(R.font.fredoka, FontWeight.Bold),
 )
 
 val Nunito = FontFamily(
-    Font(R.font.nunito, FontWeight.Normal),
-    Font(R.font.nunito, FontWeight.SemiBold),
-    Font(R.font.nunito, FontWeight.Bold),
-    Font(R.font.nunito, FontWeight.ExtraBold),
+    variableFont(R.font.nunito, FontWeight.Normal),
+    variableFont(R.font.nunito, FontWeight.SemiBold),
+    variableFont(R.font.nunito, FontWeight.Bold),
+    variableFont(R.font.nunito, FontWeight.ExtraBold),
 )
 
 /** Fredoka for numbers and headings, Nunito for everything you read. */

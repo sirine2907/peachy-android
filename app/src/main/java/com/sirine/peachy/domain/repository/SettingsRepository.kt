@@ -1,0 +1,11 @@
+package com.sirine.peachy.domain.repository
+
+import com.sirine.peachy.domain.model.Macros
+import com.sirine.peachy.domain.model.UserSettings
+import kotlinx.coroutines.flow.Flow
+
+interface SettingsRepository {
+    val settings: Flow<UserSettings>
+
+    suspend fun setTargets(targets: Macros)
+}

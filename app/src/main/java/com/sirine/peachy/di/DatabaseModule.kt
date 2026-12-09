@@ -3,6 +3,7 @@ package com.sirine.peachy.di
 import android.content.Context
 import androidx.room.Room
 import com.sirine.peachy.data.local.PeachyDatabase
+import com.sirine.peachy.data.local.dao.MealDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -22,4 +23,7 @@ object DatabaseModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): PeachyDatabase =
         Room.databaseBuilder(context, PeachyDatabase::class.java, PeachyDatabase.NAME).build()
+
+    @Provides
+    fun provideMealDao(database: PeachyDatabase): MealDao = database.mealDao()
 }

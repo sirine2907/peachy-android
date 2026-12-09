@@ -1,5 +1,7 @@
 package com.sirine.peachy.di
 
+import com.sirine.peachy.core.util.ClockMinuteTicker
+import com.sirine.peachy.core.util.MinuteTicker
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -15,4 +17,7 @@ object AppModule {
     @Provides
     @Singleton
     fun provideClock(): Clock = Clock.systemDefaultZone()
+
+    @Provides
+    fun provideMinuteTicker(clock: Clock): MinuteTicker = ClockMinuteTicker(clock)
 }
