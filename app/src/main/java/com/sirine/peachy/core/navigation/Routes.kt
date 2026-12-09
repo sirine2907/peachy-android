@@ -14,6 +14,9 @@ data object TodayRoute
 @Serializable
 data object HistoryRoute
 
+@Serializable
+data object WorkoutRoute
+
 // Screens opened on top of a tab.
 
 /** A past day, opened from History. */

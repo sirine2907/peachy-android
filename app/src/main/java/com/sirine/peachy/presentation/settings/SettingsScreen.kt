@@ -1,9 +1,6 @@
 package com.sirine.peachy.presentation.settings
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -36,7 +32,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -45,6 +40,7 @@ import com.sirine.peachy.core.designsystem.BentoTile
 import com.sirine.peachy.core.designsystem.PeachyTextField
 import com.sirine.peachy.core.designsystem.PeachyTheme
 import com.sirine.peachy.core.designsystem.SectionLabel
+import com.sirine.peachy.core.designsystem.StepperButton
 import com.sirine.peachy.domain.usecase.settings.SetGapAlertHoursUseCase
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -163,24 +159,10 @@ private fun GapAlertTile(hours: Int, onChange: (Int) -> Unit) {
                 Text("ALERT ME AFTER", style = MaterialTheme.typography.labelMedium, color = colors.inkMuted)
                 Text("$hours hours without food", style = MaterialTheme.typography.titleMedium)
             }
-            StepperButton(symbol = "−", enabled = hours > SetGapAlertHoursUseCase.RANGE.first, onClick = { onChange(-1) })
+            StepperButton(symbol = "−", contentDescription = "Fewer hours", enabled = hours > SetGapAlertHoursUseCase.RANGE.first, onClick = { onChange(-1) })
             Spacer(Modifier.size(8.dp))
-            StepperButton(symbol = "+", enabled = hours < SetGapAlertHoursUseCase.RANGE.last, onClick = { onChange(+1) })
+            StepperButton(symbol = "+", contentDescription = "More hours", enabled = hours < SetGapAlertHoursUseCase.RANGE.last, onClick = { onChange(+1) })
         }
     }
 }
 
-@Composable
-private fun StepperButton(symbol: String, enabled: Boolean, onClick: () -> Unit) {
-    val colors = PeachyTheme.colors
-    Box(
-        modifier = Modifier
-            .size(44.dp)
-            .clip(CircleShape)
-            .background(if (enabled) colors.ink else colors.track)
-            .clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(symbol, style = MaterialTheme.typography.titleLarge, color = if (enabled) colors.page else colors.inkMuted)
-    }
-}

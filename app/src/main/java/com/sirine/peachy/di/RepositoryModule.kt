@@ -1,9 +1,11 @@
 package com.sirine.peachy.di
 
 import com.sirine.peachy.data.repository.MealRepositoryImpl
+import com.sirine.peachy.data.repository.WorkoutRepositoryImpl
 import com.sirine.peachy.data.settings.SettingsRepositoryImpl
 import com.sirine.peachy.domain.repository.MealRepository
 import com.sirine.peachy.domain.repository.SettingsRepository
+import com.sirine.peachy.domain.repository.WorkoutRepository
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -22,4 +24,8 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindSettingsRepository(impl: SettingsRepositoryImpl): SettingsRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindWorkoutRepository(impl: WorkoutRepositoryImpl): WorkoutRepository
 }
