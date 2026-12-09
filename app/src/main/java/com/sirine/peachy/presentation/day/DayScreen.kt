@@ -30,6 +30,7 @@ import com.sirine.peachy.domain.model.Macros
 import com.sirine.peachy.domain.model.Meal
 import com.sirine.peachy.domain.model.UserSettings
 import com.sirine.peachy.domain.usecase.meal.BuildTimelineUseCase
+import com.sirine.peachy.presentation.day.components.CelebrationDialog
 import com.sirine.peachy.presentation.day.components.DayHeader
 import com.sirine.peachy.presentation.day.components.GapAlertBanner
 import com.sirine.peachy.presentation.day.components.MealTimeline
@@ -57,6 +58,7 @@ fun DayScreen(
         onEditMeal = onEditMeal,
         onOpenSettings = onOpenSettings,
         onBack = onBack,
+        onCelebrationShown = viewModel::onCelebrationShown,
     )
 }
 
@@ -68,8 +70,12 @@ private fun DayContent(
     onEditMeal: (Meal) -> Unit,
     onOpenSettings: (() -> Unit)?,
     onBack: (() -> Unit)?,
+    onCelebrationShown: () -> Unit,
 ) {
     val overview = state.overview
+    if (overview != null && state.showCelebration) {
+        CelebrationDialog(kcal = overview.totals.kcal, onDismiss = onCelebrationShown)
+    }
     val colors = PeachyTheme.colors
     Scaffold(
         floatingActionButton = {
@@ -153,6 +159,7 @@ private fun DayContentPreview() {
             onEditMeal = {},
             onOpenSettings = {},
             onBack = null,
+            onCelebrationShown = {},
         )
     }
 }

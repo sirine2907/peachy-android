@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import com.sirine.peachy.domain.model.Macros
 import com.sirine.peachy.domain.model.UserSettings
 import com.sirine.peachy.domain.repository.SettingsRepository
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import java.io.IOException
+import java.time.LocalDate
 import javax.inject.Inject
 
 /**
@@ -38,6 +40,7 @@ class SettingsRepositoryImpl @Inject constructor(
                     fatG = prefs[Keys.TARGET_FAT] ?: defaults.fatG,
                 ),
                 gapAlertHours = prefs[Keys.GAP_ALERT_HOURS] ?: UserSettings.DEFAULT_GAP_ALERT_HOURS,
+                lastCelebratedDate = prefs[Keys.LAST_CELEBRATED_DAY]?.let(LocalDate::ofEpochDay),
             )
         }
 
@@ -54,11 +57,16 @@ class SettingsRepositoryImpl @Inject constructor(
         dataStore.edit { it[Keys.GAP_ALERT_HOURS] = hours }
     }
 
+    override suspend fun setLastCelebratedDate(date: LocalDate) {
+        dataStore.edit { it[Keys.LAST_CELEBRATED_DAY] = date.toEpochDay() }
+    }
+
     private object Keys {
         val TARGET_KCAL = intPreferencesKey("target_kcal")
         val TARGET_PROTEIN = doublePreferencesKey("target_protein")
         val TARGET_CARBS = doublePreferencesKey("target_carbs")
         val TARGET_FAT = doublePreferencesKey("target_fat")
         val GAP_ALERT_HOURS = intPreferencesKey("gap_alert_hours")
+        val LAST_CELEBRATED_DAY = longPreferencesKey("last_celebrated_day")
     }
 }

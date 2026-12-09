@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.sirine.peachy.core.util.MinuteTicker
 import com.sirine.peachy.domain.usecase.meal.BuildTimelineUseCase
 import com.sirine.peachy.domain.usecase.meal.ObserveDayUseCase
+import com.sirine.peachy.domain.usecase.settings.MarkCelebratedUseCase
 import com.sirine.peachy.domain.usecase.settings.ObserveSettingsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalDateTime
 import javax.inject.Inject
@@ -37,6 +39,7 @@ class DayViewModel @Inject constructor(
     observeDay: ObserveDayUseCase,
     observeSettings: ObserveSettingsUseCase,
     buildTimeline: BuildTimelineUseCase,
+    private val markCelebrated: MarkCelebratedUseCase,
     ticker: MinuteTicker,
 ) : ViewModel() {
 
@@ -58,9 +61,17 @@ class DayViewModel @Inject constructor(
             isToday = fixedDate == null,
             overview = overview,
             timeline = buildTimeline(overview.meals, overview.date, now, settings.gapAlertHours),
+            showCelebration = fixedDate == null &&
+                overview.targetReached &&
+                settings.lastCelebratedDate != overview.date,
         )
     }
         // WhileSubscribed(5s): stop the database queries when the screen is gone,
         // but survive the short gap of a screen rotation.
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DayUiState(isToday = fixedDate == null))
+
+    fun onCelebrationShown() {
+        val date = uiState.value.overview?.date ?: return
+        viewModelScope.launch { markCelebrated(date) }
+    }
 }
