@@ -32,3 +32,14 @@ fun LocalDate.formatDayMonthYear(): String = format(dayMonthYearFormatter)
 fun LocalDate.formatShort(): String = format(shortDateFormatter)
 
 fun LocalDate.formatWeekday(): String = format(weekdayFormatter)
+
+/** 4h 10m, 4h, 45m. */
+fun java.time.Duration.formatHoursMinutes(): String {
+    val hours = toHours()
+    val minutes = toMinutes() % 60
+    return when {
+        hours == 0L -> "${minutes}m"
+        minutes == 0L -> "${hours}h"
+        else -> "${hours}h ${minutes}m"
+    }
+}

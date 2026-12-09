@@ -4,18 +4,22 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sirine.peachy.core.util.MinuteTicker
+import com.sirine.peachy.domain.usecase.meal.BuildTimelineUseCase
 import com.sirine.peachy.domain.usecase.meal.ObserveDayUseCase
+import com.sirine.peachy.domain.usecase.settings.ObserveSettingsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
+import java.time.LocalDateTime
 import javax.inject.Inject
 
 /**
@@ -31,21 +35,31 @@ import javax.inject.Inject
 class DayViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     observeDay: ObserveDayUseCase,
+    observeSettings: ObserveSettingsUseCase,
+    buildTimeline: BuildTimelineUseCase,
     ticker: MinuteTicker,
 ) : ViewModel() {
 
     private val fixedDate: LocalDate? = savedStateHandle.get<Long>("epochDay")?.let(LocalDate::ofEpochDay)
 
-    private val dates: Flow<LocalDate> =
-        if (fixedDate != null) {
-            flowOf(fixedDate)
-        } else {
-            ticker.ticks().map { it.toLocalDate() }.distinctUntilChanged()
-        }
+    /** Ticks every minute, so gap alerts ("No meal for 4h 12m") stay up to date. */
+    private val now: Flow<LocalDateTime> = ticker.ticks()
 
-    val uiState: StateFlow<DayUiState> = dates
-        .flatMapLatest { date -> observeDay(date) }
-        .map { overview -> DayUiState(isLoading = false, isToday = fixedDate == null, overview = overview) }
+    private val dates: Flow<LocalDate> =
+        if (fixedDate != null) flowOf(fixedDate) else now.map { it.toLocalDate() }.distinctUntilChanged()
+
+    val uiState: StateFlow<DayUiState> = combine(
+        dates.flatMapLatest { date -> observeDay(date) },
+        now,
+        observeSettings(),
+    ) { overview, now, settings ->
+        DayUiState(
+            isLoading = false,
+            isToday = fixedDate == null,
+            overview = overview,
+            timeline = buildTimeline(overview.meals, overview.date, now, settings.gapAlertHours),
+        )
+    }
         // WhileSubscribed(5s): stop the database queries when the screen is gone,
         // but survive the short gap of a screen rotation.
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DayUiState(isToday = fixedDate == null))

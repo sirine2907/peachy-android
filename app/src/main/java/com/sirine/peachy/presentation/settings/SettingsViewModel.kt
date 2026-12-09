@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sirine.peachy.domain.model.Macros
 import com.sirine.peachy.domain.usecase.settings.ObserveSettingsUseCase
+import com.sirine.peachy.domain.usecase.settings.SetGapAlertHoursUseCase
 import com.sirine.peachy.domain.usecase.settings.UpdateTargetsUseCase
 import com.sirine.peachy.presentation.meal.toGramsOrNull
 import com.sirine.peachy.presentation.meal.toInputText
@@ -11,7 +12,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -20,26 +20,30 @@ import javax.inject.Inject
 class SettingsViewModel @Inject constructor(
     private val observeSettings: ObserveSettingsUseCase,
     private val updateTargets: UpdateTargetsUseCase,
+    private val setGapAlertHours: SetGapAlertHoursUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SettingsUiState())
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
 
     init {
-        // The form is filled once with the saved targets; after that the text fields are the source of truth.
         viewModelScope.launch {
-            val targets = observeSettings().first().targets
-            _uiState.update {
-                it.copy(
-                    isLoading = false,
-                    kcal = targets.kcal.toString(),
-                    protein = targets.proteinG.toInputText(),
-                    carbs = targets.carbsG.toInputText(),
-                    fat = targets.fatG.toInputText(),
-                )
+            observeSettings().collect { settings ->
+                _uiState.update { state ->
+                    // The targets form is filled once; after that the text fields are the source of truth.
+                    val withTargets = if (state.isLoading) state.withTargets(settings.targets) else state
+                    withTargets.copy(isLoading = false, gapAlertHours = settings.gapAlertHours)
+                }
             }
         }
     }
+
+    private fun SettingsUiState.withTargets(targets: Macros) = copy(
+        kcal = targets.kcal.toString(),
+        protein = targets.proteinG.toInputText(),
+        carbs = targets.carbsG.toInputText(),
+        fat = targets.fatG.toInputText(),
+    )
 
     fun onTargetChange(field: TargetField, value: String) {
         _uiState.update { state ->
@@ -67,6 +71,10 @@ class SettingsViewModel @Inject constructor(
             val saved = updateTargets(Macros(kcal = kcal, proteinG = protein, carbsG = carbs, fatG = fat))
             _uiState.update { it.copy(targetsError = !saved, targetsSaved = saved) }
         }
+    }
+
+    fun changeGapAlertHours(delta: Int) {
+        viewModelScope.launch { setGapAlertHours(_uiState.value.gapAlertHours + delta) }
     }
 
     fun onSavedMessageShown() {

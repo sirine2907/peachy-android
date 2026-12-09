@@ -4,7 +4,9 @@ import androidx.lifecycle.SavedStateHandle
 import com.sirine.peachy.core.util.MinuteTicker
 import com.sirine.peachy.domain.model.DayOverview
 import com.sirine.peachy.domain.model.UserSettings
+import com.sirine.peachy.domain.usecase.meal.BuildTimelineUseCase
 import com.sirine.peachy.domain.usecase.meal.ObserveDayUseCase
+import com.sirine.peachy.domain.usecase.settings.ObserveSettingsUseCase
 import com.sirine.peachy.testutil.MainDispatcherRule
 import com.sirine.peachy.testutil.TODAY
 import com.sirine.peachy.testutil.meal
@@ -14,13 +16,18 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.time.LocalDateTime
+import java.time.LocalTime
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DayViewModelTest {
@@ -29,23 +36,48 @@ class DayViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val observeDay = mockk<ObserveDayUseCase>()
-    private val ticker = mockk<MinuteTicker> {
-        every { ticks() } returns flowOf(TODAY.atTime(14, 0))
+    private val observeSettings = mockk<ObserveSettingsUseCase> {
+        every { this@mockk.invoke() } returns flowOf(UserSettings(gapAlertHours = 4))
+    }
+
+    private fun viewModel(now: LocalDateTime, savedState: SavedStateHandle = SavedStateHandle()) = DayViewModel(
+        savedStateHandle = savedState,
+        observeDay = observeDay,
+        observeSettings = observeSettings,
+        buildTimeline = BuildTimelineUseCase(),
+        ticker = mockk<MinuteTicker> { every { ticks() } returns flowOf(now) },
+    )
+
+    /** uiState only runs while someone collects it (WhileSubscribed), so collect in the background. */
+    private fun TestScope.startCollecting(viewModel: DayViewModel) {
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
     }
 
     @Test
     fun `today tab shows the ticker's day`() = runTest {
-        val overview = DayOverview(TODAY, listOf(meal(kcal = 650)), UserSettings.DefaultTargets)
-        every { observeDay(TODAY) } returns flowOf(overview)
+        every { observeDay(TODAY) } returns flowOf(DayOverview(TODAY, listOf(meal(kcal = 650)), UserSettings.DefaultTargets))
 
-        val viewModel = DayViewModel(SavedStateHandle(), observeDay, ticker)
-        // uiState only runs while someone collects it (WhileSubscribed), so collect in the background.
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+        val viewModel = viewModel(now = TODAY.atTime(9, 0))
+        startCollecting(viewModel)
 
         val state = viewModel.uiState.value
         assertFalse(state.isLoading)
         assertTrue(state.isToday)
         assertEquals(650, state.overview?.totals?.kcal)
+        assertNull(state.ongoingGap)
+    }
+
+    @Test
+    fun `a long time since the last meal shows an ongoing gap`() = runTest {
+        val lunch = meal(time = LocalTime.of(12, 0))
+        every { observeDay(TODAY) } returns flowOf(DayOverview(TODAY, listOf(lunch), UserSettings.DefaultTargets))
+
+        val viewModel = viewModel(now = TODAY.atTime(16, 30))
+        startCollecting(viewModel)
+
+        val gap = viewModel.uiState.value.ongoingGap
+        assertNotNull(gap)
+        assertEquals(270L, gap!!.length.toMinutes())
     }
 
     @Test
@@ -53,8 +85,11 @@ class DayViewModelTest {
         val pastDay = TODAY.minusDays(3)
         every { observeDay(pastDay) } returns flowOf(DayOverview(pastDay, emptyList(), UserSettings.DefaultTargets))
 
-        val viewModel = DayViewModel(SavedStateHandle(mapOf("epochDay" to pastDay.toEpochDay())), observeDay, ticker)
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+        val viewModel = viewModel(
+            now = TODAY.atTime(9, 0),
+            savedState = SavedStateHandle(mapOf("epochDay" to pastDay.toEpochDay())),
+        )
+        startCollecting(viewModel)
 
         val state = viewModel.uiState.value
         assertFalse(state.isToday)

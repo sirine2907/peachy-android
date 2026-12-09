@@ -37,6 +37,7 @@ class SettingsRepositoryImpl @Inject constructor(
                     carbsG = prefs[Keys.TARGET_CARBS] ?: defaults.carbsG,
                     fatG = prefs[Keys.TARGET_FAT] ?: defaults.fatG,
                 ),
+                gapAlertHours = prefs[Keys.GAP_ALERT_HOURS] ?: UserSettings.DEFAULT_GAP_ALERT_HOURS,
             )
         }
 
@@ -49,10 +50,15 @@ class SettingsRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun setGapAlertHours(hours: Int) {
+        dataStore.edit { it[Keys.GAP_ALERT_HOURS] = hours }
+    }
+
     private object Keys {
         val TARGET_KCAL = intPreferencesKey("target_kcal")
         val TARGET_PROTEIN = doublePreferencesKey("target_protein")
         val TARGET_CARBS = doublePreferencesKey("target_carbs")
         val TARGET_FAT = doublePreferencesKey("target_fat")
+        val GAP_ALERT_HOURS = intPreferencesKey("gap_alert_hours")
     }
 }

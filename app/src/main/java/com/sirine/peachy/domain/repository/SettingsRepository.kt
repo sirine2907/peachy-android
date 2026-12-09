@@ -8,4 +8,6 @@ interface SettingsRepository {
     val settings: Flow<UserSettings>
 
     suspend fun setTargets(targets: Macros)
+
+    suspend fun setGapAlertHours(hours: Int)
 }

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -30,8 +29,10 @@ import com.sirine.peachy.domain.model.DayOverview
 import com.sirine.peachy.domain.model.Macros
 import com.sirine.peachy.domain.model.Meal
 import com.sirine.peachy.domain.model.UserSettings
+import com.sirine.peachy.domain.usecase.meal.BuildTimelineUseCase
 import com.sirine.peachy.presentation.day.components.DayHeader
-import com.sirine.peachy.presentation.day.components.MealRow
+import com.sirine.peachy.presentation.day.components.GapAlertBanner
+import com.sirine.peachy.presentation.day.components.MealTimeline
 import com.sirine.peachy.presentation.day.components.SummaryGrid
 import java.time.LocalDate
 import java.time.LocalTime
@@ -105,14 +106,15 @@ private fun DayContent(
                         onOpenSettings = onOpenSettings,
                     )
                 }
+                state.ongoingGap?.let { gap ->
+                    item { GapAlertBanner(gap) }
+                }
                 item { SummaryGrid(overview) }
-                item { SectionLabel("Meals", modifier = Modifier.padding(top = 12.dp)) }
+                item { SectionLabel("Timeline", modifier = Modifier.padding(top = 12.dp)) }
                 if (overview.meals.isEmpty()) {
                     item { EmptyMealsTile() }
                 } else {
-                    items(overview.meals, key = { it.id }) { meal ->
-                        MealRow(meal = meal, onClick = { onEditMeal(meal) })
-                    }
+                    item { MealTimeline(items = state.timeline, onMealClick = onEditMeal) }
                 }
             }
         }
@@ -145,6 +147,7 @@ private fun DayContentPreview() {
             state = DayUiState(
                 isLoading = false,
                 overview = DayOverview(today, meals, UserSettings.DefaultTargets),
+                timeline = BuildTimelineUseCase()(meals, today, today.atTime(21, 30), gapAlertHours = 4),
             ),
             onAddMeal = {},
             onEditMeal = {},
