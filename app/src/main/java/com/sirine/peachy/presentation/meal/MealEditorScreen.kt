@@ -28,6 +28,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -73,6 +76,9 @@ fun MealEditorScreen(
     MealEditorContent(
         state = state,
         onFieldChange = viewModel::onFieldChange,
+        onModeChange = viewModel::onModeChange,
+        onPasteTextChange = viewModel::onPasteTextChange,
+        onReadPaste = viewModel::readPastedText,
         onTimeChange = viewModel::onTimeChange,
         onSave = viewModel::save,
         onDelete = viewModel::delete,
@@ -85,6 +91,9 @@ fun MealEditorScreen(
 private fun MealEditorContent(
     state: MealEditorUiState,
     onFieldChange: (MealField, String) -> Unit,
+    onModeChange: (EditorMode) -> Unit,
+    onPasteTextChange: (String) -> Unit,
+    onReadPaste: () -> Unit,
     onTimeChange: (LocalTime) -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit,
@@ -115,8 +124,9 @@ private fun MealEditorContent(
             )
         },
         bottomBar = {
+            val isPasting = state.mode == EditorMode.Paste
             Button(
-                onClick = onSave,
+                onClick = if (isPasting) onReadPaste else onSave,
                 modifier = Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
@@ -125,7 +135,7 @@ private fun MealEditorContent(
                     .height(56.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = colors.ink, contentColor = colors.page),
             ) {
-                Text("Save meal")
+                Text(if (isPasting) "Read the numbers" else "Save meal")
             }
         },
     ) { innerPadding ->
@@ -137,19 +147,29 @@ private fun MealEditorContent(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            MealFields(state = state, onFieldChange = onFieldChange)
+            if (!state.isEditing) {
+                ModeSwitch(mode = state.mode, onModeChange = onModeChange)
+            }
+            if (state.mode == EditorMode.Paste) {
+                PasteTile(text = state.pasteText, result = state.pasteResult, onTextChange = onPasteTextChange)
+            } else {
+                if (state.pasteResult == PasteResult.Filled) {
+                    FilledFromPasteHint()
+                }
+                MealFields(state = state, onFieldChange = onFieldChange)
 
-            BentoTile(
-                color = colors.tileLilac,
-                modifier = Modifier.fillMaxWidth(),
-                onClick = { showTimePicker = true },
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("TIME", style = MaterialTheme.typography.labelMedium, color = colors.inkMuted)
-                        Text(state.time.formatShort(), style = MaterialTheme.typography.titleLarge)
+                BentoTile(
+                    color = colors.tileLilac,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { showTimePicker = true },
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("TIME", style = MaterialTheme.typography.labelMedium, color = colors.inkMuted)
+                            Text(state.time.formatShort(), style = MaterialTheme.typography.titleLarge)
+                        }
+                        Text(state.date.formatShort(), style = MaterialTheme.typography.bodyMedium, color = colors.inkMuted)
                     }
-                    Text(state.date.formatShort(), style = MaterialTheme.typography.bodyMedium, color = colors.inkMuted)
                 }
             }
         }
@@ -255,6 +275,72 @@ private fun MacroField(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+private fun ModeSwitch(mode: EditorMode, onModeChange: (EditorMode) -> Unit) {
+    val colors = PeachyTheme.colors
+    val options = listOf(EditorMode.Type to "Type it", EditorMode.Paste to "Paste")
+    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+        options.forEachIndexed { index, (option, label) ->
+            SegmentedButton(
+                selected = mode == option,
+                onClick = { onModeChange(option) },
+                shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
+                colors = SegmentedButtonDefaults.colors(
+                    activeContainerColor = colors.ink,
+                    activeContentColor = colors.page,
+                    activeBorderColor = colors.ink,
+                    inactiveContainerColor = colors.tilePlain,
+                    inactiveContentColor = colors.ink,
+                    inactiveBorderColor = colors.track,
+                ),
+            ) {
+                Text(label)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PasteTile(text: String, result: PasteResult?, onTextChange: (String) -> Unit) {
+    val colors = PeachyTheme.colors
+    BentoTile(color = colors.tileButter, modifier = Modifier.fillMaxWidth()) {
+        Text("PASTE AN ESTIMATE", style = MaterialTheme.typography.labelMedium, color = colors.inkMuted)
+        Text(
+            text = "From Claude, a note or a label. Peachy picks out the kcal, protein, carbs and fat.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.inkMuted,
+            modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
+        )
+        PeachyTextField(
+            value = text,
+            onValueChange = onTextChange,
+            placeholder = "Oats bowl: 650 kcal, 25g protein, 90g carbs, 18g fat",
+            singleLine = false,
+            minLines = 6,
+            errorText = if (result == PasteResult.NothingFound) {
+                "No numbers found. Try something like “650 kcal, 25g protein”."
+            } else {
+                null
+            },
+        )
+    }
+}
+
+@Composable
+private fun FilledFromPasteHint() {
+    BentoTile(
+        color = PeachyTheme.colors.tileMint,
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+    ) {
+        Text(
+            text = "✨ Filled in from your paste. Check the numbers, then save.",
+            style = MaterialTheme.typography.labelLarge,
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
 private fun MealTimePickerDialog(
     initialTime: LocalTime,
     onConfirm: (LocalTime) -> Unit,
@@ -294,6 +380,9 @@ private fun MealEditorPreview() {
                 errors = setOf(MealField.Fat),
             ),
             onFieldChange = { _, _ -> },
+            onModeChange = {},
+            onPasteTextChange = {},
+            onReadPaste = {},
             onTimeChange = {},
             onSave = {},
             onDelete = {},

@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sirine.peachy.domain.model.Macros
 import com.sirine.peachy.domain.model.Meal
+import com.sirine.peachy.domain.parser.MealTextParser
 import com.sirine.peachy.domain.usecase.meal.DeleteMealUseCase
 import com.sirine.peachy.domain.usecase.meal.GetMealUseCase
 import com.sirine.peachy.domain.usecase.meal.MealError
@@ -28,6 +29,7 @@ class MealEditorViewModel @Inject constructor(
     private val getMeal: GetMealUseCase,
     private val saveMeal: SaveMealUseCase,
     private val deleteMeal: DeleteMealUseCase,
+    private val parser: MealTextParser,
     clock: Clock,
 ) : ViewModel() {
 
@@ -76,6 +78,38 @@ class MealEditorViewModel @Inject constructor(
                 MealField.Fat -> state.copy(fat = value)
             }
             updated.copy(errors = state.errors - field)
+        }
+    }
+
+    fun onModeChange(mode: EditorMode) {
+        _uiState.update { it.copy(mode = mode, pasteResult = null) }
+    }
+
+    fun onPasteTextChange(text: String) {
+        _uiState.update { it.copy(pasteText = text, pasteResult = null) }
+    }
+
+    /**
+     * Reads the pasted text and copies whatever it found into the form, then switches to the
+     * typed view so every number can be checked (and fixed) before saving.
+     */
+    fun readPastedText() {
+        val parsed = parser.parse(_uiState.value.pasteText)
+        if (!parsed.foundAnything) {
+            _uiState.update { it.copy(pasteResult = PasteResult.NothingFound) }
+            return
+        }
+        _uiState.update {
+            it.copy(
+                name = parsed.name ?: it.name,
+                kcal = parsed.kcal?.toString() ?: it.kcal,
+                protein = parsed.proteinG?.toInputText() ?: it.protein,
+                carbs = parsed.carbsG?.toInputText() ?: it.carbs,
+                fat = parsed.fatG?.toInputText() ?: it.fat,
+                errors = emptySet(),
+                mode = EditorMode.Type,
+                pasteResult = PasteResult.Filled,
+            )
         }
     }
 

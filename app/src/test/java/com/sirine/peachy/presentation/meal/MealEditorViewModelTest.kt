@@ -2,6 +2,7 @@ package com.sirine.peachy.presentation.meal
 
 import androidx.lifecycle.SavedStateHandle
 import com.sirine.peachy.domain.model.Macros
+import com.sirine.peachy.domain.parser.MealTextParser
 import com.sirine.peachy.domain.usecase.meal.DeleteMealUseCase
 import com.sirine.peachy.domain.usecase.meal.GetMealUseCase
 import com.sirine.peachy.domain.usecase.meal.SaveMealResult
@@ -36,6 +37,7 @@ class MealEditorViewModelTest {
         getMeal = getMeal,
         saveMeal = saveMeal,
         deleteMeal = deleteMeal,
+        parser = MealTextParser(),
         clock = FIXED_CLOCK,
     )
 
@@ -96,6 +98,35 @@ class MealEditorViewModelTest {
         assertEquals("Shake", state.name)
         assertEquals("370", state.kcal)
         assertEquals("23", state.fat)
+    }
+
+    @Test
+    fun `reading a pasted estimate fills the form for review`() {
+        val viewModel = viewModel()
+        viewModel.onModeChange(EditorMode.Paste)
+
+        viewModel.onPasteTextChange("Oats bowl: 650 kcal, 25g protein, 90g carbs, 18g fat")
+        viewModel.readPastedText()
+
+        val state = viewModel.uiState.value
+        assertEquals(EditorMode.Type, state.mode)
+        assertEquals(PasteResult.Filled, state.pasteResult)
+        assertEquals("Oats bowl", state.name)
+        assertEquals("650", state.kcal)
+        assertEquals("18", state.fat)
+        coVerify(exactly = 0) { saveMeal(any()) }
+    }
+
+    @Test
+    fun `pasting text without numbers says so and keeps the paste view`() {
+        val viewModel = viewModel()
+        viewModel.onModeChange(EditorMode.Paste)
+
+        viewModel.onPasteTextChange("a really nice lunch")
+        viewModel.readPastedText()
+
+        assertEquals(EditorMode.Paste, viewModel.uiState.value.mode)
+        assertEquals(PasteResult.NothingFound, viewModel.uiState.value.pasteResult)
     }
 
     @Test
